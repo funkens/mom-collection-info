@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LS73lMMl28CeRIU3Njvw0SkMRKsT9RdeUosS+6BqRcc=' https://static.line-scdn.net; style-src 'sha256-vtlIv1AHXEcF10Y64gY8UrJdDK1oXdMkDKCG8+uK+ts='; img-src data:; connect-src https://slacked-dubiously-rocky.ngrok-free.dev https://*.line.me https://*.line-apps.com https://*.line-scdn.net; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-m6h4Nt0ByguyKYYyPNmMcmlZXBDzCFPqzRirffFnWcM=' https://static.line-scdn.net; style-src 'sha256-DOwdU37amL7/E2ydqbdaEQYmB8ZKstkW8tR9opJc8o4='; img-src data:; connect-src https://slacked-dubiously-rocky.ngrok-free.dev https://*.line.me https://*.line-apps.com https://*.line-scdn.net; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fffaf1">
 <title>媽媽的收藏屋</title>
@@ -20,7 +20,7 @@ header{padding:calc(env(safe-area-inset-top) + .65rem) .8rem .7rem;position:stic
 .brand{display:flex;align-items:center;gap:.45rem;margin-bottom:.6rem}
 h1{font-size:clamp(1.28rem,6.3vw,1.7rem);margin:0;font-weight:800;letter-spacing:.03em}
 .brand button{margin-left:auto;font-size:1.1rem;text-decoration:underline;text-underline-offset:.25em;padding:.15rem .25rem}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:.15rem;background:#eeeade;padding:.22rem;border-radius:.9rem}
+nav{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:.15rem;background:#eeeade;padding:.22rem;border-radius:.9rem}
 nav button{font-size:clamp(1.125rem,5vw,1.32rem);padding:.1rem}
 [aria-pressed=true],.primary{background:var(--green);color:white;text-decoration:none}
 main{padding:0 .75rem calc(2rem + env(safe-area-inset-bottom))}
@@ -50,7 +50,7 @@ body:has(dialog[open]){overflow:hidden}
 <script>document.addEventListener('DOMContentLoaded',()=>{
 'use strict';
 const $=selector=>document.querySelector(selector);
-const groups={manage:'全部',videos:'影片',photos:'照片',reading:'文章',audio:'錄音'};
+const groups={manage:'全部',favorites:'⭐ 我的最愛',videos:'影片',photos:'照片',reading:'文章',audio:'錄音'};
 const topics={calm:'🧘 冥想靜心',dharma:'🙏 佛法修行',health:'🌿 健康養生',life:'🌷 生活分享',auto:'自動判斷'};
 const marks={videos:'▶',photos:'圖',reading:'文',audio:'♫'};
 const list=$('ul'), statusBox=$('#status'), modal=$('dialog'), sheet=$('#sheet');
@@ -88,7 +88,7 @@ modal.addEventListener('cancel',event=>{if(acting)event.preventDefault();});
 function errorText(e){
   if(['401','403'].includes(e.message))return '無法確認帳號。請回到已配對的 LINE 聊天室重新開啟。';
   if(e.message==='409')return '這份收藏有變動，請重新整理清單。';
-  return '暫時無法完成。請稍後再試，或回聊天室按「查看最近五份」。';
+  return '暫時無法完成。請稍後再試，或回聊天室傳「最近五份」。';
 }
 async function perform(body,done){
   if(acting)return;
@@ -123,8 +123,8 @@ function row(item){
   const open=button('',()=>hidden?organize(item,li):openItem(item),'open');
   const icon=el('span',marks[item.group], 'mark '+item.group);
   icon.setAttribute('aria-hidden','true');
-  open.append(icon,el('span',item.title));
-  open.setAttribute('aria-label',groups[item.group]+'，'+item.title);
+  open.append(icon,el('span',(item.favorite?'⭐ ':'')+item.title));
+  open.setAttribute('aria-label',(item.favorite?'我的最愛，':'')+groups[item.group]+'，'+item.title);
   const edit=button(hidden?'復原':'整理',()=>organize(item,li),'edit');
   edit.setAttribute('aria-label',edit.textContent+'，'+item.title);
   li.append(open,edit);
@@ -138,6 +138,13 @@ function organize(item,li){
   const again=()=>organize(item,li);
   const info=el('p',[item.when,item.duration,item.topic,item.processing?'還沒確認能播放':''].filter(Boolean).join(' · '));
   if(group==='hidden')return show(title,[info,button('放回收藏',()=>perform({op:'restore',ref,undo:item.undo},gone),'primary')]);
+  function favorite(){
+    perform({...base,op:'favorite',favorite:!item.favorite},data=>{
+      if(group==='favorites'&&!data.item.favorite)gone();
+      else update(data);
+      $('#tip').textContent=data.item.favorite?'⭐ 已加到我的最愛':'已移出我的最愛，原收藏還在。';
+    });
+  }
   function ask(){
     perform({...base,op:'ask'},({token,title})=>{
       show('移除「'+title+'」嗎？',[el('p','雲端原檔會保留，以後可以從「已移除」復原。'),
@@ -163,7 +170,8 @@ function organize(item,li){
       perform({...base,op:'name',title:name},update);
     },'primary')],'返回整理',again);
   }
-  show(title,[info,...(item.blocked?[]:[button('打開收藏',()=>openItem(item),'primary'),button(item.voice?'用說的改名':'改名字',rename)]),
+  show(title,[info,button(item.favorite?'移出我的最愛':'⭐ 加到我的最愛',favorite,'primary'),
+    ...(item.blocked?[]:[button(item.voice?'用說的改名':'改名字',rename)]),
     button(item.topic?'更改標籤':'加標籤',chooseTag),button('移除收藏',ask,'danger')]);
 }
 // 只在這個網頁分頁暫存類別與位置，不存登入憑證、名稱、連結或收藏內容。
@@ -172,7 +180,8 @@ function remember(){
 }
 let targetY=0;
 function endNote(){
-  statusBox.textContent=next?'往下滑看更多':list.childElementCount?'已經到底了':group==='hidden'?'沒有已移除的收藏。':'這裡還沒有收藏。';
+  statusBox.textContent=next?'往下滑看更多':list.childElementCount?'已經到底了':group==='hidden'?'沒有已移除的收藏。':
+    group==='favorites'?'到「全部」找喜歡的收藏，按「整理」再按「⭐ 加到我的最愛」。':'這裡還沒有收藏。';
 }
 function fill(){
   if(!loading && !failed && next && $('#edge').getBoundingClientRect().top<innerHeight+450)load();
@@ -250,11 +259,11 @@ start().catch(e=>statusBox.replaceChildren(el('p',errorText(e)),button('重新�
   <nav aria-label="收藏種類"></nav>
 </header>
 <main>
-  <p id="tip">點名稱就能看，往下滑找更多。</p>
+  <p id="tip" role="status">點名稱就能看，往下滑找更多。</p>
   <ul aria-label="收藏清單"></ul>
   <div id="status" role="status">正在確認 LINE 帳號…</div>
   <div id="edge"></div>
 </main>
 <dialog aria-labelledby="heading"><div id="sheet"></div></dialog>
-<noscript>請在 LINE 聊天室按「查看最近五份」。</noscript>
+<noscript>請在 LINE 聊天室傳「最近五份」。</noscript>
 </body></html>
