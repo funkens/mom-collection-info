@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hant" data-id="2013469261-1HA3A4Hq" data-api="https://slacked-dubiously-rocky.ngrok-free.dev/shelf/api">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LS73lMMl28CeRIU3Njvw0SkMRKsT9RdeUosS+6BqRcc=' https://static.line-scdn.net; style-src 'sha256-vtlIv1AHXEcF10Y64gY8UrJdDK1oXdMkDKCG8+uK+ts='; img-src data:; connect-src https://slacked-dubiously-rocky.ngrok-free.dev https://*.line.me https://*.line-apps.com https://*.line-scdn.net; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf1">
+<title>媽媽的收藏屋</title>
+<style>:root{color-scheme:light;--ink:#183d32;--green:#116148;--cream:#fffaf1;--line:#dce4d9;--pale:#e7f4ed;--red:#a1322b}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:48rem;color:var(--ink);background:var(--cream);font:1.25rem/1.45 system-ui,"PingFang TC",sans-serif}
+button,input{font:inherit;color:inherit}
+button{border:0;min-height:3.1rem;cursor:pointer;touch-action:manipulation;background:none;border-radius:.7rem;padding:.25rem .65rem;font-weight:650}
+button:focus-visible,input:focus-visible{outline:3px solid #b86018;outline-offset:-3px}
+button:active{filter:brightness(.92);background-color:var(--pale)}
+button:disabled{opacity:.6}
+header{padding:calc(env(safe-area-inset-top) + .65rem) .8rem .7rem;position:sticky;top:0;background:var(--cream);z-index:1;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.45rem;margin-bottom:.6rem}
+h1{font-size:clamp(1.28rem,6.3vw,1.7rem);margin:0;font-weight:800;letter-spacing:.03em}
+.brand button{margin-left:auto;font-size:1.1rem;text-decoration:underline;text-underline-offset:.25em;padding:.15rem .25rem}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:.15rem;background:#eeeade;padding:.22rem;border-radius:.9rem}
+nav button{font-size:clamp(1.125rem,5vw,1.32rem);padding:.1rem}
+[aria-pressed=true],.primary{background:var(--green);color:white;text-decoration:none}
+main{padding:0 .75rem calc(2rem + env(safe-area-inset-bottom))}
+#tip,#status{font-size:1.125rem;text-align:center;color:#4b6358;margin:.85rem auto}
+ul{margin:0;padding:0;background:white;border-radius:1rem;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+li{list-style:none;display:flex;align-items:center;padding:.38rem .5rem;gap:.4rem}
+li+li{border-top:1px solid var(--line)}
+li .open{display:flex;align-items:center;gap:.55rem;min-width:0;flex:1;text-align:left;padding:.15rem 0;min-height:3.7rem;font-size:1.375rem}
+.open span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark{display:grid;place-items:center;border-radius:50%;flex:0 0 2.1rem;height:2.1rem;color:#993923;background:#ffeadf;font-size:1.1rem}
+.photos{background:#fff2cb;color:#805800}.audio{background:#eeeafa;color:#584691}.reading{background:#e0f1fc;color:#175282}
+.edit{font-size:1.2rem;color:var(--green);background:var(--pale);min-width:4.25rem;flex-shrink:0}
+dialog{border:none;color:var(--ink);padding:0;margin:auto auto 0;width:min(100%,32rem);max-width:100%;max-height:88vh;max-height:88dvh;border-radius:1.5rem 1.5rem 0 0;overscroll-behavior:contain}
+dialog::backdrop{background:#102e27a6}
+body:has(dialog[open]){overflow:hidden}
+#sheet{padding:1.25rem 1rem calc(1rem + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;overflow-wrap:anywhere}
+#sheet h2{margin:0;font-size:1.5rem}#sheet p{margin:.15rem 0 .45rem;white-space:pre-wrap}
+#sheet button,#status button,input{border:1px solid #adcbc0;min-height:3.5rem;font-size:1.3rem}
+#sheet input{padding:.4rem;border-radius:.6rem;width:100%}
+#sheet .danger{color:var(--red);border-color:#e4bdb5}
+#sheet .back{background:var(--pale);color:var(--green)}
+#sheet .story{text-align:left;padding:.65rem}
+#status button{display:block;width:100%;margin-top:.8rem}
+@media(max-width:355px){.brand svg{width:2rem}.brand{gap:.2rem}main,header{padding-inline:.4rem}.open .mark{flex-basis:1.6rem;height:1.6rem}}
+</style>
+<script defer src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>{
+'use strict';
+const $=selector=>document.querySelector(selector);
+const groups={manage:'全部',videos:'影片',photos:'照片',reading:'文章',audio:'錄音'};
+const topics={calm:'🧘 冥想靜心',dharma:'🙏 佛法修行',health:'🌿 健康養生',life:'🌷 生活分享',auto:'自動判斷'};
+const marks={videos:'▶',photos:'圖',reading:'文',audio:'♫'};
+const list=$('ul'), statusBox=$('#status'), modal=$('dialog'), sheet=$('#sheet');
+let group, next, generation=0, ready=false, loading=false, acting=false, failed=false;
+const el=(tag,text,cls='')=>{
+  const node=document.createElement(tag);
+  node.textContent=text;
+  node.className=cls;
+  return node;
+};
+function button(text,run,cls=''){
+  const node=el('button',text,cls);
+  node.onclick=()=>{if(!acting)run();};
+  return node;
+}
+async function request(body){
+  const token=liff.getIDToken();
+  if(!token)throw Error('401');
+  const result=await fetch(document.documentElement.dataset.api||'/shelf/api',{
+    method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error'
+  });
+  if(!result.ok)throw Error(String(result.status));
+  return result.json();
+}
+const back=()=>modal.close();
+function show(title,nodes=[],label='返回清單',cancel=back){
+  const heading=el('h2',title);
+  heading.id='heading';
+  sheet.replaceChildren(heading,...nodes,button(label,cancel,'back'));
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
+}
+modal.addEventListener('cancel',event=>{if(acting)event.preventDefault();});
+function errorText(e){
+  if(['401','403'].includes(e.message))return '無法確認帳號。請回到已配對的 LINE 聊天室重新開啟。';
+  if(e.message==='409')return '這份收藏有變動，請重新整理清單。';
+  return '暫時無法完成。請稍後再試，或回聊天室按「查看最近五份」。';
+}
+async function perform(body,done){
+  if(acting)return;
+  acting=true;
+  const timer=setTimeout(()=>{if(!modal.open)show('請稍候…');},550);
+  try{
+    const data=await request(body);
+    clearTimeout(timer);
+    done(data);
+  }catch(e){
+    if(['401','403'].includes(e.message)){list.replaceChildren();next=null;ready=false;}
+    show(errorText(e),[button('重新整理',()=>location.reload(),'primary')]);
+  }finally{clearTimeout(timer);acting=false;}
+}
+function visit(url){
+  if(!/^https?:\/\//i.test(url))throw Error('link');
+  if(modal.open)back();
+  remember();
+  liff.openWindow({url,external:true});
+}
+function openItem(item){
+  if(item.blocked)return show('這部影片暫時無法播放。');
+  perform({op:'open',ref:item.ref},data=>{
+    if(data.url)return visit(data.url);
+    if(data.text)return show('轉傳文字',[el('p',data.text)]);
+    show('選一篇來看',data.links.map((link,i)=>button((i+1)+'．'+link.title+' · '+link.host,()=>visit(link.url),'story')));
+  });
+}
+function row(item){
+  const li=el('li','');
+  const hidden=group==='hidden';
+  const open=button('',()=>hidden?organize(item,li):openItem(item),'open');
+  const icon=el('span',marks[item.group], 'mark '+item.group);
+  icon.setAttribute('aria-hidden','true');
+  open.append(icon,el('span',item.title));
+  open.setAttribute('aria-label',groups[item.group]+'，'+item.title);
+  const edit=button(hidden?'復原':'整理',()=>organize(item,li),'edit');
+  edit.setAttribute('aria-label',edit.textContent+'，'+item.title);
+  li.append(open,edit);
+  return li;
+}
+function organize(item,li){
+  const {ref,revision,title}=item;
+  const base={ref,revision};
+  const update=({item})=>{li.replaceWith(row(item));back();};
+  const gone=()=>{li.remove();back();endNote();fill();};
+  const again=()=>organize(item,li);
+  const info=el('p',[item.when,item.duration,item.topic,item.processing?'還沒確認能播放':''].filter(Boolean).join(' · '));
+  if(group==='hidden')return show(title,[info,button('放回收藏',()=>perform({op:'restore',ref,undo:item.undo},gone),'primary')]);
+  function ask(){
+    perform({...base,op:'ask'},({token,title})=>{
+      show('移除「'+title+'」嗎？',[el('p','雲端原檔會保留，以後可以從「已移除」復原。'),
+        button('確認移除',()=>perform({op:'remove',token},gone),'danger')],'先不要',()=>perform({op:'keep',token},back));
+    });
+  }
+  function chooseTag(){
+    show('設定標籤',Object.entries(topics).map(([topic,label])=>
+      button(label,()=>perform({...base,op:'tag',topic,version:item.version},update),item.topic===label?'primary':'')),'返回整理',again);
+  }
+  function rename(){
+    if(item.voice)return show('用說的改名',[el('p','按下方按鈕回聊天室，兩分鐘內傳一段短語音或打字說出新名字，再按「就叫這個」。'),
+      button('回聊天室改名',()=>perform({...base,op:'voice'},()=>{
+        remember();show('請關閉清單，回聊天室說出新名字。');liff.closeWindow();
+      }),'primary')],'返回整理',again);
+    const input=el('input','');
+    input.setAttribute('aria-label','新名稱');
+    input.maxLength=40;input.placeholder='輸入新名稱';
+    const notice=el('p','只修改收藏名稱，雲端原檔保留。');
+    show('改名字',[notice,input,button('儲存名稱',()=>{
+      const name=input.value.trim();
+      if(!name || /[\/\\:*?"<>|]/.test(name)){notice.textContent='請填入簡單的名稱，不用特殊符號。';return;}
+      perform({...base,op:'name',title:name},update);
+    },'primary')],'返回整理',again);
+  }
+  show(title,[info,...(item.blocked?[]:[button('打開收藏',()=>openItem(item),'primary'),button(item.voice?'用說的改名':'改名字',rename)]),
+    button(item.topic?'更改標籤':'加標籤',chooseTag),button('移除收藏',ask,'danger')]);
+}
+// 只在這個網頁分頁暫存類別與位置，不存登入憑證、名稱、連結或收藏內容。
+function remember(){
+  try{sessionStorage.setItem('mom-collection-position',JSON.stringify({group,y:scrollY,at:Date.now()}));}catch{}
+}
+let targetY=0;
+function endNote(){
+  statusBox.textContent=next?'往下滑看更多':list.childElementCount?'已經到底了':group==='hidden'?'沒有已移除的收藏。':'這裡還沒有收藏。';
+}
+function fill(){
+  if(!loading && !failed && next && $('#edge').getBoundingClientRect().top<innerHeight+450)load();
+}
+async function load(){
+  const ticket=generation;
+  loading=true;failed=false;
+  statusBox.textContent='正在找收藏…';
+  try{
+    const data=await request({op:'list',group,cursor:next});
+    if(ticket!==generation)return;
+    list.append(...data.items.map(row));
+    next=data.next;
+    endNote();
+    if(targetY){
+      scrollTo(0,targetY);
+      if(!next||scrollY>=targetY-2)targetY=0;
+    }
+  }catch(e){
+    if(ticket!==generation)return;
+    failed=true;
+    if(['401','403'].includes(e.message)){list.replaceChildren();next=null;ready=false;}
+    statusBox.replaceChildren(el('p',errorText(e)),button('再試一次',()=>ready?load():location.reload(),'primary'));
+  }finally{
+    if(ticket===generation){loading=false;requestAnimationFrame(fill);}
+  }
+}
+function select(key,y=0){
+  if(!ready || acting)return;
+  generation++;
+  group=key;next=null;targetY=y;
+  list.replaceChildren();scrollTo(0,0);
+  for(const b of document.querySelectorAll('header button'))b.setAttribute('aria-pressed',String(b.dataset.key===key));
+  $('#tip').textContent=key==='hidden'?'按「復原」放回收藏。':'點名稱就能看，往下滑找更多。';
+  load();
+}
+async function start(){
+  if(window.top!==window.self)throw Error('403');
+  await liff.init({liffId:document.documentElement.dataset.id});
+  if(!liff.isInClient()||!liff.isLoggedIn()||!liff.getIDToken())throw Error('401');
+  const requested=new URL(location.href).searchParams.get('group');
+  const valid=key=>key==='hidden'||Object.hasOwn(groups,key);
+  let key=valid(requested)?requested:'manage',y=0;
+  try{
+    const pos=JSON.parse(sessionStorage.getItem('mom-collection-position'));
+    if(pos && Date.now()-pos.at<1800000 && valid(pos.group) && (!requested||requested===pos.group)){
+      key=pos.group;y=Math.min(100000,Math.max(0,Number(pos.y)||0));
+    }
+  }catch{}
+  for(const [name,text] of Object.entries(groups)){
+    const b=button(text,()=>select(name));b.dataset.key=name;$('nav').append(b);
+  }
+  $('#hidden').dataset.key='hidden';$('#hidden').onclick=()=>select('hidden');
+  window.addEventListener('scroll',fill,{passive:true});
+  window.addEventListener('pagehide',remember);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)remember();});
+  ready=true;select(key,y);
+}
+start().catch(e=>statusBox.replaceChildren(el('p',errorText(e)),button('重新開啟',()=>location.reload(),'primary')));
+
+},{once:true});</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+      <path fill="#ffdf9c" d="M7 23L24 8L41 23V42H7Z"/>
+      <path fill="#19634e" d="M9 7h6v11H9zm9 35V31a6 6 0 0 1 12 0v11Z"/>
+      <path fill="#cb543b" d="M2 22 24 3l22 19-4 5L24 12 6 27Z"/>
+      <path fill="#fffaf1" d="M24 23c-10-6-2-9 0-5 2-4 10-1 0 5"/>
+    </svg>
+    <h1>媽媽的收藏屋</h1>
+    <button id="hidden">已移除</button>
+  </div>
+  <nav aria-label="收藏種類"></nav>
+</header>
+<main>
+  <p id="tip">點名稱就能看，往下滑找更多。</p>
+  <ul aria-label="收藏清單"></ul>
+  <div id="status" role="status">正在確認 LINE 帳號…</div>
+  <div id="edge"></div>
+</main>
+<dialog aria-labelledby="heading"><div id="sheet"></div></dialog>
+<noscript>請在 LINE 聊天室按「查看最近五份」。</noscript>
+</body></html>
